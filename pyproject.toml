@@ -1,0 +1,12 @@
+[project]
+name = "coldplay"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "ezdxf>=1.4.3",
+    "jupedsim>=1.3.1",
+    "pedpy>=1.4.0",
+    "plotly>=6.5.0",
+]
