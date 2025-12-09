@@ -862,20 +862,39 @@ class Simulation:
         run.log.log(f"\nProblematic agents: {problematic}")
         run.log.log("=" * 80)
 
+        run.log.log("Verifying exit stages exist in simulation...")
+        for i, exit_stage_id in enumerate(self.exit_stage_ids.values()):
+            run.log.log(f"Exit stage {i}: {exit_stage_id}")
+
+        run.log.log("Verifying journey creation...")
+        for i, route in enumerate(self.routes):
+            run.log.log(
+                f"Route {i}: journey_id={route.journey_id}, exit_stage_id={route.exit_stage_id}, type(journey_id)={type(route.journey_id)}"
+            )
+            if route.journey_id < 0:
+                run.log.log(
+                    f"ERROR: Route {i} has invalid journey_id: {route.journey_id}"
+                )
+
         for human in self.humans:
             if human.route_id == -1:
                 run.log.log(
                     f"WARNING: Human {human.human_id} has no valid route assigned (zone id: {human.zone_id}, position: {human.position}), skipping ..."
                 )
+            run.log.log(
+                f"Adding agent {human.human_id}: route_id={human.route_id}, journey_id={route.journey_id}, exit_stage_id={route.exit_stage_id}"
+            )
+
+            route = self.routes[human.route_id]
             simulation.add_agent(
                 jps.CollisionFreeSpeedModelV2AgentParameters(
                     time_gap=human.time_gap,
                     desired_speed=human.speed,
-                    journey_id=self.routes[human.route_id].journey_id,
+                    journey_id=route.journey_id,
                     strength_neighbor_repulsion=human.repulsion_strength,
                     range_neighbor_repulsion=self.agent_range_neighbor_repulsion,
                     # stage_id=self.routes[human.route_id].get_first_stage_id(),
-                    stage_id=self.routes[human.route_id].exit_stage_id,
+                    stage_id=route.exit_stage_id,
                     position=human.position,
                 )
             )
