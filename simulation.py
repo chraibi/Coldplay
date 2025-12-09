@@ -649,12 +649,18 @@ class Simulation:
                 point, self.tunnel_waypoint_distance
             )  # type: ignore
 
+        run.log.log("=" * 80)
+        run.log.log("AGENT CONFIGURATION BEFORE ITERATION")
+        run.log.log("=" * 80)
         # Finalizy routes with stage id assignments
         for i, route in enumerate(self.routes):
             route.exit_stage_id = self.exit_stage_ids[route.exit_drawing_id]
             route.switch_stage_id = self.switch_waypoint_stage_ids[
                 route.switch_drawing_id
             ]
+            run.log.log(
+                f"Route {i}: journey_id={route.journey_id}, exit_stage_id={route.exit_stage_id}"
+            )
             for i in range(len(route.waypoint_drawing_ids)):
                 for waypoint_list in route.waypoint_drawing_ids[i]:
                     if type(waypoint_list) is int:
@@ -821,12 +827,38 @@ class Simulation:
             )
 
         # Add agents for every human
+        agents_by_route = {}
+        agents_outside_zones = 0
+        for human in self.humans:
+            if human.zone_id == -1:
+                agents_outside_zones += 1
+            if human.route_id not in agents_by_route:
+                agents_by_route[human.route_id] = 0
+            agents_by_route[human.route_id] += 1
+
+        run.log.log(f"\nAgents outside zones: {agents_outside_zones}")
+        run.log.log("\nAgent distribution by route:")
+        for route_id in sorted(agents_by_route.keys()):
+            count = agents_by_route[route_id]
+            run.log.log(f"  Route {route_id}: {count} agents")
+
+        # Check for problematic agents
+        problematic = 0
+        for human in self.humans:
+            if human.route_id < 0 or human.route_id >= len(self.routes):
+                run.log.log(
+                    f"  PROBLEM: Human {human.human_id} route_id={human.route_id} (zone_id={human.zone_id})"
+                )
+                problematic += 1
+
+        run.log.log(f"\nProblematic agents: {problematic}")
+        run.log.log("=" * 80)
+
         for human in self.humans:
             if human.route_id == -1:
                 run.log.log(
                     f"WARNING: Human {human.human_id} has no valid route assigned (zone id: {human.zone_id}, position: {human.position}), skipping ..."
                 )
-
             simulation.add_agent(
                 jps.CollisionFreeSpeedModelV2AgentParameters(
                     time_gap=human.time_gap,
