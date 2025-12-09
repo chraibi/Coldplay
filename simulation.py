@@ -18,6 +18,7 @@ from circle import Circle
 from simulation_run import SimulationRun
 import pathlib
 import random
+from pathlib import Path
 
 
 class Simulation:
@@ -43,6 +44,10 @@ class Simulation:
         show_animation_in_browser: bool = False,
         logger: MLogger | None = None,
     ):
+        # Create necessary directories if they don't exist
+        Path("Log").mkdir(exist_ok=True)
+        Path(trajectory_directory).mkdir(exist_ok=True)
+        Path(export_directory).mkdir(exist_ok=True)
         # Create the logger
         if logger:
             self.log: MLogger = logger
@@ -851,6 +856,7 @@ class Simulation:
                     run.log.log(
                         f"Simulation iteration {simulation.iteration_count()}, remaining agents: {simulation.agent_count()} ..."
                     )
+                run.remaining_agents = simulation.agent_count()
 
                 if simulation.agent_count() != current_agent_count:
                     current_agent_count = simulation.agent_count()
@@ -879,6 +885,10 @@ class Simulation:
 
         run.endTime = time.strftime("%Y-%m-%d %H:%M:%S")
         run.simulationDuration = simulation.elapsed_time()
+        if run.remaining_agents > 0:
+            run.log.log(
+                f"WARNING: Simulation ended with {run.remaining_agents} agents still in simulation!"
+            )
 
         # run.log.log(
         #     f"Simulation finished, reading trajectory data: {self.trajectory_file} ..."

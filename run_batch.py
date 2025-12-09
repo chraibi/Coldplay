@@ -77,6 +77,19 @@ def run_single_simulation(run_number: int, master_log: MLogger) -> bool:
         # Execute the simulation
         simulation1.execute_simulation_run()
 
+        # CHECK: Verify all agents exited the simulation
+        for j, r in enumerate(simulation1.simulation_runs):
+            if (
+                hasattr(r, "remaining_agents")
+                and r.remaining_agents is not None
+                and r.remaining_agents > 0
+            ):
+                error_msg = f"ERROR: Simulation run {j + 1} ended with {r.remaining_agents} agents still in simulation!"
+                master_log.log(f"[{run_number}] {error_msg}")
+                run_logger.log(error_msg)
+                run_logger.close()
+                return False
+
         master_log.log(f"[{run_number}] ✅ SIMULATION COMPLETED SUCCESSFULLY")
         master_log.log(f"[{run_number}] Run time: {run_logger}")
         run_logger.log("Simulation execution completed successfully")
@@ -238,8 +251,5 @@ def run_reproduction_batch(num_runs: int = 50):
 
 
 if __name__ == "__main__":
-    # Determine number of runs from command line or use default
-    num_runs = 50
-    num_runs = 100
-
+    num_runs = 5
     run_reproduction_batch(num_runs=num_runs)
