@@ -612,7 +612,11 @@ class Simulation:
 
     def run_simulation(self, run: SimulationRun):
         # Create a JPS simulation
-        print(self.trajectory_file)
+        run.log.log(self.trajectory_file)
+
+        run.log.log(f"About to start iteration loop")
+        run.log.log(f"Walkable area valid: {self.walkable_area.polygon.is_valid}")
+
         simulation = jps.Simulation(
             model=jps.CollisionFreeSpeedModelV2(),
             geometry=self.walkable_area.polygon,
@@ -829,6 +833,10 @@ class Simulation:
         # Add agents for every human
         agents_by_route = {}
         agents_outside_zones = 0
+        run.log.log(
+            f"Simulation agent count before iterate: {simulation.agent_count()}"
+        )
+
         for human in self.humans:
             if human.zone_id == -1:
                 agents_outside_zones += 1
@@ -876,6 +884,18 @@ class Simulation:
 
         current_agent_count: int = simulation.agent_count()
         agent_count_change_iteration: int = -1
+
+        import jupedsim
+
+        # Try just ONE iteration to see if it crashes immediately
+        try:
+            simulation.iterate()
+            run.log.log(
+                f"First iteration successful! JuPedSim version {jupedsim.__version__}"
+            )
+        except Exception as e:
+            run.log.log(f"CRASH on first iteration: {e}")
+            raise
 
         # Run the simulation
         try:
